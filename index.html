@@ -45,7 +45,7 @@ h2{margin:0 0 10px;color:var(--teal)}
 .arr{width:48px;height:48px;border-radius:50%;margin:0!important;padding:0!important;font-size:18px!important;background:#2a2e55!important}
 .slot{flex:1;min-height:50px;border:2px dashed #38406f;border-radius:8px;font-size:13px;display:flex;align-items:center;justify-content:center;padding:4px;color:#6b749c}
 .slot.f{border-style:solid;border-color:var(--teal);color:var(--gold);cursor:pointer}
-#auth{position:absolute;top:0;right:0;bottom:0;left:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#12153a;padding:20px;text-align:center;overflow:auto}
+#auth{position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#12153a;padding:20px;text-align:center;overflow:auto}
 #auth.hide{display:none}
 #auth input{width:min(280px,80%);padding:12px;margin:6px 0;border-radius:6px;border:2px solid #38406f;background:#0b0d20;color:var(--ink);font:inherit;font-size:16px}
 #auth input:focus-visible{outline:3px solid var(--gold)}
@@ -76,6 +76,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #lobby .info{font-size:13px;color:var(--gold);min-height:1.2em}
 #lobby .go{align-self:flex-start;padding:8px 22px;border-radius:6px;background:var(--pink);color:#fff;font-weight:700;font-size:15px}
 #lobby .soon .go{background:#2a2e55;color:#9aa5c9}
+#lobby .la{display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:12px;color:#9aa5c9;font-size:14px}
+#lobby .la button{margin:0;padding:4px 12px;font-size:13px;background:#2a2e55}
+#lobby .dly{margin:6px 0 0;padding:8px 12px;font-size:13px;background:#2a2e55;color:#9aa5c9;text-align:left}
+#lobby .dly.on{background:var(--gold);color:#0b0d20;font-weight:700}
 #lobby .lf{text-align:center;color:#9aa5c9;font-size:12px;padding:0 16px 30px}
 #lobby .sec{max-width:980px;margin:6px auto 0;padding:0 16px;color:#9aa5c9;font-size:14px;font-weight:700;letter-spacing:.1em}
 #mg{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
@@ -440,7 +444,16 @@ function hubRender(){acctChip();
   if(hubTab==='home')homeTab(c);else if(hubTab==='weapon'){c.innerHTML=`<p id='coins'></p><div id='wl'></div>`;renderShop()}
   else if(hubTab==='skill')skillTab(c);else if(hubTab==='up')upTab(c);else if(hubTab==='task')taskTab(c);else if(hubTab==='rank')rankTab(c);else if(hubTab==='event')eventTab(c);else if(hubTab==='daily')dailyTab(c);else if(hubTab==='time')timeTab(c);else if(hubTab==='wheel')wheelTab(c);else c.innerHTML=`<h2 style='margin-top:60px'>${hubTab==='up'?'升級':'任務'}</h2><p style='margin:auto'>即將推出</p>`}
 let ACC=null,ACCN='',amode='login';
-const authEl=document.createElement('div');authEl.id='auth';authEl.className='hide';cv.parentNode.appendChild(authEl);
+let AD=null;
+function adDefault(){return{best:{},st:{},rv:{coins:400,own:[3,4],lo:[3,4]},daily:{}}}
+function adLoad(key){let d=null;try{d=JSON.parse(localStorage.getItem('arcade-u:'+key)||'null')}catch(e){}
+  if(!d){d=adDefault();try{if(!localStorage.getItem('arcade-legacy')){['snake','g2048','memory','mole','mine','pong','rivals'].forEach(id=>{const b=localStorage.getItem('arcade-best:'+id);if(b!=null)d.best[id]=JSON.parse(b)});
+    const rv=localStorage.getItem('arcade-rivals');if(rv)d.rv=JSON.parse(rv);['pong','rivals'].forEach(id=>{const q=localStorage.getItem('arcade-streak:'+id);if(q!=null)d.st[id]=+q});localStorage.setItem('arcade-legacy','1')}}catch(e){}}
+  d.best=d.best||{};d.st=d.st||{};d.daily=d.daily||{};d.rv=d.rv||{coins:400,own:[3,4],lo:[3,4]};return d}
+function adSave(){if(ACC){try{localStorage.setItem('arcade-u:'+ACC,JSON.stringify(AD))}catch(e){}}}
+AD=adDefault();
+function afterAuth(){authEl.classList.add('hide');openHub('home');if(lobbyEl){if(miniOpen)closeMini(true);showLobby()}}
+const authEl=document.createElement('div');authEl.id='auth';authEl.className='hide';document.body.appendChild(authEl);
 const chip=document.createElement('button');chip.style.cssText='margin:0 0 0 8px;padding:4px 10px;font-size:12px;background:#2a2e55';hub.querySelector('#hh span').appendChild(chip);
 setEl=document.createElement('div');setEl.id='settle';setEl.className='hide';cv.parentNode.appendChild(setEl);
 const abS=document.createElement('button'),abM=document.createElement('button');
@@ -454,9 +467,9 @@ async function hashPw(s,p){try{const b=await crypto.subtle.digest('SHA-256',new 
 function accts(){try{return JSON.parse(localStorage.getItem('stardust-accts')||'{}')}catch(e){return{}}}
 function setAccts(a){try{localStorage.setItem('stardust-accts',JSON.stringify(a));return true}catch(e){return false}}
 function userData(k){try{return JSON.parse(localStorage.getItem('stardust-u:'+k)||'null')}catch(e){return null}}
-function enter(k,n,d){ACC=k;ACCN=n;SV=normSV(d&&d.sv);best=d&&d.best||0;maxLvl=Math.min(LV.length-1,d&&d.lvl||0);homeLvl=maxLvl;try{localStorage.setItem('stardust-cur',k)}catch(e){}showBest();authEl.classList.add('hide');openHub('home')}
-function guest(){ACC=null;ACCN='';SV=freshSV();best=0;maxLvl=0;homeLvl=0;try{localStorage.removeItem('stardust-cur')}catch(e){}showBest();authEl.classList.add('hide');openHub('home')}
-function logout(){save();ACC=null;ACCN='';SV=freshSV();best=0;maxLvl=0;homeLvl=0;try{localStorage.removeItem('stardust-cur')}catch(e){}showAuth()}
+function enter(k,n,d){ACC=k;ACCN=n;AD=adLoad(k);SV=normSV(d&&d.sv);best=d&&d.best||0;maxLvl=Math.min(LV.length-1,d&&d.lvl||0);homeLvl=maxLvl;try{localStorage.setItem('stardust-cur',k)}catch(e){}showBest();afterAuth()}
+function guest(){ACC=null;ACCN='';AD=adDefault();SV=freshSV();best=0;maxLvl=0;homeLvl=0;try{localStorage.removeItem('stardust-cur')}catch(e){}showBest();afterAuth()}
+function logout(){save();adSave();ACC=null;ACCN='';AD=adDefault();S='menu';paused=false;SV=freshSV();best=0;maxLvl=0;homeLvl=0;try{localStorage.removeItem('stardust-cur')}catch(e){}showAuth()}
 function acctChip(){chip.textContent=ACC?ACCN+'｜登出':'訪客・不儲存｜登入';chip.onclick=()=>{ACC?logout():showAuth()}}
 async function doReg(n,p,p2){
   if(!/^[\w\u4e00-\u9fff]{2,12}$/.test(n))return '帳號需 2–12 字，可用中英文、數字、底線';
@@ -471,7 +484,7 @@ function showAuth(){authEl.classList.remove('hide');renderAuth()}
 function renderAuth(){
   let leg=false;try{leg=!!localStorage.getItem('stardust-save')&&!localStorage.getItem('stardust-legacy')}catch(e){}
   const reg=amode==='reg';
-  authEl.innerHTML=`<a href='#' onclick='showLobby();return false' style='position:absolute;top:14px;left:14px;color:#9aa5c9;font-size:14px;text-decoration:none'>‹ 遊戲大廳</a><h1>星塵守衛</h1><div class='tabs'><button id='tl1' class='${reg?'':'on'}'>登入</button><button id='tl2' class='${reg?'on':''}'>註冊</button></div><input id='au' placeholder='帳號（2–12 字）' maxlength='12' autocomplete='username'><input id='ap' type='password' placeholder='密碼（至少 4 字）' autocomplete='${reg?'new-password':'current-password'}'>${reg?`<input id='ap2' type='password' placeholder='再輸入一次密碼' autocomplete='new-password'>`:''}<div id='aerr'></div><button id='asub'>${reg?'註冊並開始':'登入'}</button><button id='agu' style='background:#2a2e55;margin-top:10px'>以訪客身分遊玩（不儲存）</button><p style='font-size:12px;opacity:.7'>帳號只存在這個瀏覽器，換裝置或清除瀏覽資料就會消失。請勿使用你平常的重要密碼。${leg?'<br>偵測到先前的遊戲進度，註冊第一個帳號時會自動匯入。':''}</p>`;
+  authEl.innerHTML=`<h1>遊戲大廳</h1><p style='opacity:.8;margin:0 0 6px'>登入後，所有遊戲共用同一個帳號與進度</p><div class='tabs'><button id='tl1' class='${reg?'':'on'}'>登入</button><button id='tl2' class='${reg?'on':''}'>註冊</button></div><input id='au' placeholder='帳號（2–12 字）' maxlength='12' autocomplete='username'><input id='ap' type='password' placeholder='密碼（至少 4 字）' autocomplete='${reg?'new-password':'current-password'}'>${reg?`<input id='ap2' type='password' placeholder='再輸入一次密碼' autocomplete='new-password'>`:''}<div id='aerr'></div><button id='asub'>${reg?'註冊並開始':'登入'}</button><button id='agu' style='background:#2a2e55;margin-top:10px'>以訪客身分遊玩（不儲存）</button><p style='font-size:12px;opacity:.7'>帳號只存在這個瀏覽器，換裝置或清除瀏覽資料就會消失。請勿使用你平常的重要密碼。${leg?'<br>偵測到先前的遊戲進度，註冊第一個帳號時會自動匯入。':''}</p>`;
   const q=s=>authEl.querySelector(s);
   q('#tl1').onclick=()=>{amode='login';renderAuth()};q('#tl2').onclick=()=>{amode='reg';renderAuth()};
   const sub=async()=>{const n=q('#au').value.trim(),p=q('#ap').value;q('#asub').disabled=true;const m=reg?await doReg(n,p,q('#ap2').value):await doLogin(n,p);if(m){q('#aerr').textContent=m;q('#asub').disabled=false}};
@@ -765,23 +778,38 @@ const GAMES=[
 function mi(id,u,low){const b=mbest(id);return b==null?'':(low?'最佳 ':'最高 ')+b+' '+u}
 function stardustInfo(){try{const cur=localStorage.getItem('stardust-cur');if(!cur)return '';const a=JSON.parse(localStorage.getItem('stardust-accts')||'{}')[cur],d=JSON.parse(localStorage.getItem('stardust-u:'+cur)||'null');if(!a||!d)return '';return '玩家 '+a.n+'・最高關卡 '+((d.lvl||0)+1)+'・最高分 '+(d.best||0)}catch(e){return ''}}
 lobbyEl=document.createElement('div');lobbyEl.id='lobby';
-lobbyEl.innerHTML=`<div class='lh'><h1>遊戲大廳</h1><p>選一個遊戲開始玩，不需要安裝。</p></div><div class='lm'></div><div class='lf'>遊戲進度與帳號都存在這個瀏覽器裡，換裝置或清除瀏覽資料就會消失。</div>`;
+lobbyEl.innerHTML=`<div class='lh'><div class='la'></div><h1>遊戲大廳</h1><p>選一個遊戲開始玩，不需要安裝。</p></div><div class='lm'></div><div class='lf'>遊戲進度與帳號都存在這個瀏覽器裡，換裝置或清除瀏覽資料就會消失。</div>`;
 document.body.appendChild(lobbyEl);
-function buildLobby(){const m=lobbyEl.querySelector('.lm');m.innerHTML='';
+const MINI_DR=[50,80,100,150,200,250,500],RIV_DR=[100,150,200,300,400,500,1000];
+function toast(t){const e=document.createElement('div');e.style.cssText='position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#ffc83d;color:#0b0d20;padding:10px 18px;border-radius:99px;font-weight:700;z-index:90;max-width:90vw;text-align:center';e.textContent=t;document.body.appendChild(e);setTimeout(()=>{if(e.parentNode)e.parentNode.removeChild(e)},2800)}
+function gState(id){if(id==='stardust'){const st=dailyState();return{claimed:st.claimed,idx:st.idx,streak:(SV.daily&&SV.daily.streak)||0}}
+  const d=AD.daily[id]||(AD.daily[id]={last:'',streak:0}),claimed=d.last===dayKey(),cont=d.last===ydayKey();
+  return{claimed,idx:claimed?((d.streak-1)%7+7)%7:(cont?d.streak:0)%7,streak:d.streak}}
+function gReward(id,i){if(id==='stardust'){const r=DR7[i];return '◎'+r.c+(r.x?'＋經驗 '+r.x:'')+'（星塵守衛金幣）'}if(id==='rivals')return '競技幣 ◎'+RIV_DR[i];return '◎'+MINI_DR[i]+'（星塵守衛金幣）'}
+function gClaim(id){const st=gState(id);if(st.claimed)return null;const txt=gReward(id,st.idx);
+  if(id==='stardust'){claimDaily();return txt}
+  const d=AD.daily[id];d.streak=(d.last===ydayKey()?d.streak:0)+1;d.last=dayKey();
+  if(id==='rivals')AD.rv.coins+=RIV_DR[st.idx];else{SV.coins+=MINI_DR[st.idx];save()}
+  adSave();sfx('coin');return txt}
+function dailyBtn(id){const st=gState(id),b=document.createElement('button');b.className='dly'+(st.claimed?'':' on');
+  b.textContent=st.claimed?'✔ 今日已領取（連續 '+st.streak+' 天）':'🎁 領取每日獎勵｜第 '+(st.idx+1)+' 天：'+gReward(id,st.idx);b.disabled=st.claimed;
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();const t=gClaim(id);if(t){toast('已領取：'+t+(ACC?'':'（訪客的獎勵不會儲存）'));buildLobby()}};return b}
+function buildLobby(){const la=lobbyEl.querySelector('.la');la.innerHTML='';const lt=document.createElement('span');lt.textContent=ACC?'玩家：'+ACCN:'訪客模式（進度不會儲存）';const lb2=document.createElement('button');lb2.textContent=ACC?'登出':'登入／註冊';lb2.onclick=()=>{if(ACC)logout();else showAuth()};la.appendChild(lt);la.appendChild(lb2);
+  const m=lobbyEl.querySelector('.lm');m.innerHTML='';
   GAMES.forEach(g=>{const playable=g.id||g.mini||g.href,el=document.createElement(playable?'a':'div');el.className='lc'+(playable?'':' soon');
     if(g.id){el.href='#'+g.id;el.onclick=e=>{e.preventDefault();launch(g.id)}}else if(g.mini){el.href='#mini-'+g.mini;el.onclick=e=>{e.preventDefault();openMini(g.mini)}}else if(g.href)el.href=g.href;
     let info='';try{info=g.info?g.info():''}catch(e){}
     el.innerHTML=`<div class='ico'></div><h2></h2><p class='d'></p><div class='tags'></div><div class='info'></div><span class='go'></span>`;
     el.querySelector('.ico').textContent=g.emoji;el.querySelector('h2').textContent=g.name;el.querySelector('.d').textContent=g.desc;
     g.tags.forEach(t=>{const sp=document.createElement('span');sp.textContent=t;el.querySelector('.tags').appendChild(sp)});
-    el.querySelector('.info').textContent=info;el.querySelector('.go').textContent=playable?'開始遊玩':'即將推出';m.appendChild(el)})}
+    el.querySelector('.info').textContent=info;el.querySelector('.go').textContent=playable?'開始遊玩':'即將推出';if(g.id||g.mini)el.appendChild(dailyBtn(g.id||g.mini));m.appendChild(el)})}
 function launch(id){lobbyEl.classList.add('hide');document.title='星塵守衛・網頁射擊遊戲';try{history.replaceState(null,'',location.pathname+location.search+'#'+id)}catch(e){}if(gest)bgm(S==='play'?'play':'menu')}
 function showLobby(){buildLobby();lobbyEl.classList.remove('hide');lobbyEl.scrollTop=0;document.title='遊戲大廳';if(S==='play')paused=true;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 
 // ===== 小遊戲 =====
 const MG={};
-function mbest(id){try{return JSON.parse(localStorage.getItem('arcade-best:'+id))}catch(e){return null}}
-function mrec(id,v,low){const b=mbest(id);if(b==null||(low?v<b:v>b)){try{localStorage.setItem('arcade-best:'+id,JSON.stringify(v))}catch(e){}return b!=null}return false}
+function mbest(id){return AD&&AD.best[id]!==undefined?AD.best[id]:null}
+function mrec(id,v,low){const b=mbest(id);if(b==null||(low?v<b:v>b)){AD.best[id]=v;adSave();return b!=null}return false}
 const MNAME={snake:'貪吃蛇',g2048:'2048',memory:'翻牌配對',mole:'打地鼠',mine:'踩地雷',pong:'乒乓對決',rivals:'競技對決'};
 const mgEl=document.createElement('div');mgEl.id='mg';mgEl.className='hide';
 mgEl.innerHTML=`<div class='mgh'><button id='mgx'>‹ 大廳</button><b id='mgt'></b><span id='mgs'></span></div><div class='mgc' id='mgc'></div>`;
@@ -883,7 +911,7 @@ MG.pong=(box,ui)=>{
   const W=360,H=480,PW=72,PH=10,R=7,D=[{n:'簡單',sp:150,err:45},{n:'普通',sp:240,err:25},{n:'困難',sp:340,err:10}];
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.style.cssText='background:#0b0d20;border:2px solid #38406f;border-radius:8px;max-width:94vw;max-height:78vh;touch-action:none';
   let diff=1,raf=0,run=false,last=0,me,ai,ball,ps,as,wait,streak=0,keys={l:0,r:0};
-  try{streak=+localStorage.getItem('arcade-streak:pong')||0}catch(e){}
+  streak=AD.st.pong||0;
   const x=cv.getContext('2d'),menu=document.createElement('div');menu.style.cssText='display:flex;flex-direction:column;align-items:center;gap:10px';
   const hd=document.createElement('div');hd.style.cssText='font-size:20px;font-weight:700;margin-bottom:6px';hd.textContent='選擇對手強度';menu.appendChild(hd);
   D.forEach((d,i)=>menu.appendChild(mkb(d.n,'width:200px;padding:12px;font-size:18px',()=>begin(i))));
@@ -907,7 +935,7 @@ MG.pong=(box,ui)=>{
   function hit(p,dir){const sp=Math.min(640,Math.hypot(ball.vx,ball.vy)*1.04),rel=Math.max(-1,Math.min(1,(ball.x-p.x)/(PW/2)));ball.vx=rel*sp*.75;ball.vy=dir*Math.sqrt(Math.max(sp*sp-ball.vx*ball.vx,sp*sp*.25));ball.y=p===me?me.y-PH/2-R:ai.y+PH/2+R;beep(p===me?520:380,.05,'square',.03)}
   function point(mine){if(mine){ps++;sfx('coin')}else{as++;beep(160,.2,'sawtooth',.04)}lab();
     if(ps>=7||as>=7){run=false;cancelAnimationFrame(raf);const win=ps>=7;let nb=false;
-      if(win){streak++;nb=mrec('pong',streak)}else streak=0;try{localStorage.setItem('arcade-streak:pong',String(streak))}catch(e){}
+      if(win){streak++;nb=mrec('pong',streak)}else streak=0;AD.st.pong=streak;adSave();
       sfx(win?'clear':'over');lab();ui.over((win?'你贏了！':'電腦獲勝')+'　'+ps+' : '+as+(win?'　連勝 '+streak:'')+(nb&&win?'（新紀錄）':''),()=>{reset();run=true;last=performance.now();raf=requestAnimationFrame(frame)});return}
     serve(mine)}
   function draw(){x.fillStyle='#0b0d20';x.fillRect(0,0,W,H);x.strokeStyle='#26305f';x.lineWidth=2;x.setLineDash([10,10]);x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();x.setLineDash([]);
@@ -971,13 +999,12 @@ MG.rivals=(box,ui)=>{
   const x=cv.getContext('2d'),zb=new Array(COLS).fill(99),occ=new Array(COLS);
   let M,MW=16,MH=16,curMap=null,boomFx=null,mapSel=0,mapImg=null,E=[],P,state,tmr,fightT,sc,bs,dif=1,mode=1,raf=0,run=false,last=0,streak=0,fire=false,zoomOn=false,jumpReq=false,dashReq=false,kick=0,flash=0,hurt=0,hitm=0,msg='',msgT=0,fov=1.15,feed=[],roundN=0;
   const keys={},dbg={auto:false},joy={id:-1,ox:0,oy:0,x:0,y:0},look={id:-1,lx:0};
-  try{streak=+localStorage.getItem('arcade-streak:rivals')||0}catch(e){}
+  streak=AD.st.rivals||0;
   // ---- menu: main / shop / loadout ----
   const PR=[400,500,800,0,0,350,450,900,1000,650,700,1200,600,500,1100,300,350],SN=['ar','sg','sn','pi','kn','ar','pi','ar','sn','pi','sg','sg','ar','pi','ar','kn','kn'],BW=[0,1,2,3,5,6,7,8,9,10,11,12,13,14,16];
-  let RV={coins:400,own:[3,4],lo:[3,4]};
-  try{const q=JSON.parse(localStorage.getItem('arcade-rivals')||'null');if(q&&Array.isArray(q.own)&&Array.isArray(q.lo))RV=q}catch(e){}
+  let RV=AD.rv;if(!Array.isArray(RV.own)||!Array.isArray(RV.lo))RV=AD.rv={coins:400,own:[3,4],lo:[3,4]};
   RV.own=RV.own.filter(i=>WPN[i]);[3,4].forEach(i=>{if(!RV.own.includes(i))RV.own.push(i)});RV.lo=RV.lo.filter(i=>RV.own.includes(i)).slice(0,3);if(!RV.lo.length)RV.lo=[3];RV.coins=RV.coins||0;
-  const saveRV=()=>{try{localStorage.setItem('arcade-rivals',JSON.stringify(RV))}catch(e){}};
+  const saveRV=()=>adSave();
   const menu=document.createElement('div');menu.style.cssText='display:flex;flex-direction:column;align-items:center;gap:10px;width:min(96vw,460px)';
   const bar=document.createElement('div');bar.style.cssText='display:none;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px;width:min(96vw,860px)';
   const prep=document.createElement('div');prep.style.cssText='display:none;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:10px;width:min(96vw,860px)';
@@ -1111,7 +1138,7 @@ MG.rivals=(box,ui)=>{
       if(fightT<=0){const a=alive(0).reduce((s_,e)=>s_+e.hp,0),b=alive(1).reduce((s_,e)=>s_+e.hp,0);endRound(a>=b)}}
     const tz=zoomOn&&WPN[P.w].zoom&&P.hp>0?.5:1;fov+=((1.15*tz*(P.dash>0?1.12:1))-fov)*Math.min(1,dt*12)}
   function toMenu(){run=false;cancelAnimationFrame(raf);showPrep(false);bar.style.display='none';if(cv.parentNode)cv.parentNode.removeChild(cv);menu.style.display='flex';page='main';renderMenu();if(document.exitPointerLock)document.exitPointerLock()}
-  function matchEnd(){run=false;cancelAnimationFrame(raf);showPrep(false);const win=sc>=5;let nb=false;if(win){streak++;nb=mrec('rivals',streak)}else streak=0;try{localStorage.setItem('arcade-streak:rivals',String(streak))}catch(e){}
+  function matchEnd(){run=false;cancelAnimationFrame(raf);showPrep(false);const win=sc>=5;let nb=false;if(win){streak++;nb=mrec('rivals',streak)}else streak=0;AD.st.rivals=streak;adSave();
     sfx(win?'clear':'over');lab();if(document.exitPointerLock)document.exitPointerLock();
     const rew=(win?120:40)+kP*6+(mode-1)*20;RV.coins+=rew;saveRV();
     ui.over((win?'藍隊獲勝！':'紅隊獲勝')+'　'+sc+' : '+bs+(win?'　連勝 '+streak:'')+(nb&&win?'（新紀錄）':'')+'　獲得競技幣 ◎'+rew+'（擊倒 '+kP+'）',()=>{startMatch();run=true;last=performance.now();raf=requestAnimationFrame(frame)},{t:'更換武器／前往商店',fn:toMenu})}
