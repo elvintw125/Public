@@ -967,7 +967,8 @@ MG.rivals=(box,ui)=>{
    {n:'十字路口',sz:'16×16 小',t:60,m:['################','#..............#','#..C........C..#','#..C..bbbb..C..#','#.............##','#..B........B..#','#..B..#..#..B..#','#.....#..#.....#','#.....#..#.....#','#..B..#..#..B..#','#..B........B..#','##.............#','#..C..bbbb..C..#','#..C........C..#','#..............#','################']},
    {n:'中型街區',sz:'24×24 中',t:75,g:[24,24,11,.14]},
    {n:'大型廢墟',sz:'32×32 大',t:90,g:[32,32,23,.12]},
-   {n:'長廊戰場',sz:'40×20 長',t:80,g:[40,20,5,.13]}];
+   {n:'長廊戰場',sz:'40×20 長',t:80,g:[40,20,5,.13]},
+   {n:'超大型戰場',sz:'64×64 超大',t:120,g:[64,64,29,.085]}];
   function mapOf(mp){if(!mp.m)mp.m=genMap(mp.g[0],mp.g[1],mp.g[2],mp.g[3]);return mp.m}
   const WC={'#':[120,140,210],A:[255,120,150],B:[255,205,90],C:[90,220,190],a:[150,205,150],b:[110,170,235],c:[235,185,110]};
   const HT={'#':1.4,A:1.4,B:1.4,C:1.4,a:.3,b:.5,c:.75},STEP=.3,JV=3.4,GR=10.5;
@@ -1037,15 +1038,15 @@ MG.rivals=(box,ui)=>{
     if(page==='main'){
       menu.appendChild(tx('競技幣 ◎ '+RV.coins,'color:#ffc83d;font-weight:700;font-size:18px'));
       menu.appendChild(tx('四格裝備：主武器 '+WPN[RV.eq.primary].n+'｜副武器 '+WPN[RV.eq.secondary].n+'｜近戰 '+WPN[RV.eq.melee].n+'｜道具 '+utilityName(),'font-size:13px;color:#9aa5c9;text-align:center'));
-      menu.appendChild(tx('新增戰鬥規則：狙擊對決、近戰亂鬥、重火力戰、閃電突襲、無限彈藥；另有連殺、空投與 Boss。','font-size:12px;color:#ffc83d;text-align:center'));
+      menu.appendChild(tx('新增戰鬥規則：狙擊對決、近戰亂鬥、重火力戰、閃電突襲、無限彈藥、超大地圖 8v8 混戰；另有連殺、空投與 Boss。','font-size:12px;color:#ffc83d;text-align:center'));
       menu.appendChild(tx('戰鬥按 1／2／3 切換武器，G 投出道具；解鎖羅拉拉後可召喚綠色隊友協助作戰。','font-size:12px;color:#9aa5c9;text-align:center')); 
       const r=document.createElement('div');r.style.cssText='display:flex;gap:8px';r.appendChild(mkb('配置武器','padding:10px 16px;font-size:15px;background:#2a2e55',()=>setPage('lo')));r.appendChild(mkb('武器商店','padding:10px 16px;font-size:15px;background:#2a2e55',()=>setPage('shop')));menu.appendChild(r);
       menu.appendChild(mkb('自動射擊：'+(RV.autoFire?'開啟':'關閉')+'（瞄準敵人時自動開火）','padding:10px 16px;font-size:14px;background:'+(RV.autoFire?'#237b55':'#2a2e55'),()=>{RV.autoFire=!RV.autoFire;saveRV();renderMenu()}));
       row('選擇地圖',MAPS.map(m=>m.n).concat(['隨機']),()=>mapSel<0?MAPS.length:mapSel,i=>{mapSel=i===MAPS.length?-1:i;renderMenu()});
       menu.appendChild(tx(mapSel<0?'每回合隨機換地圖':'大小 '+MAPS[mapSel].sz+'　每回合 '+MAPS[mapSel].t+' 秒（小地圖適合 1v1，大地圖適合 3v3、4v4）','font-size:13px;color:#9aa5c9;text-align:center'));
-      row('隊伍人數',['1 對 1','2 對 2','3 對 3','4 對 4'],()=>mode-1,i=>{mode=i+1});
-      row('戰鬥規則',['經典團隊','狙擊對決','近戰亂鬥','重火力戰','閃電突襲','無限彈藥'],()=>ruleMode,i=>{ruleMode=i});
-      const ruleDesc=['標準武器與團隊回合制。','所有戰士只能使用狙擊槍，一槍定勝負！','全員使用武士刀，貼身決鬥。','只能使用火箭筒、榴彈砲、重機槍等重武器。','移動加快、每回合時間縮短，節奏更激烈。','彈藥不會消耗，盡情持續射擊。'];
+      row('隊伍人數',['1 對 1','2 對 2','3 對 3','4 對 4','8 對 8 混戰'],()=>mode===8?4:mode-1,i=>{mode=i===4?8:i+1;if(i===4){ruleMode=6;mapSel=5}else if(ruleMode===6){ruleMode=0}});
+      row('戰鬥規則',['經典團隊','狙擊對決','近戰亂鬥','重火力戰','閃電突襲','無限彈藥','超大地圖混戰'],()=>ruleMode,i=>{ruleMode=i;if(i===6){mode=8;mapSel=5}else if(mode===8){mode=1}});
+      const ruleDesc=['標準武器與團隊回合制。','所有戰士只能使用狙擊槍，一槍定勝負！右鍵開鏡，精準瞄準頭部。','全員使用武士刀，貼身決鬥。','只能使用火箭筒、榴彈砲、重機槍等重武器。','移動加快、每回合時間縮短，節奏更激烈。','彈藥不會消耗，盡情持續射擊。','64×64 超大型地圖，8 對 8 共 16 名戰士同場混戰！'];
       menu.appendChild(tx(ruleDesc[ruleMode],'font-size:12px;color:#ffc83d;text-align:center'));
       row('對手強度',DIF.map(d=>d.n),()=>dif,i=>{dif=i});
       menu.appendChild(mkb('開始對戰','width:200px;padding:12px;font-size:18px;margin-top:10px',()=>begin()));
@@ -1079,7 +1080,7 @@ MG.rivals=(box,ui)=>{
   function mkE(team,idx){return{team,idx,x:0,y:0,a:0,hp:100,w:0,cd:0,seen:0,vis:false,st:0,dir:1,tw:0,wp:null,burst:0,tg:null,spd:2,react:.4,vx:0,vy:0,z:0,vz:0,g:true,blk:false,bh:0,dc:0,dash:0,dvx:0,dvy:0,pit:0}}
   function startMatch(){sc=bs=0;roundN=0;E=[];for(let i=0;i<mode;i++)E.push(mkE(0,i));for(let i=0;i<mode;i++)E.push(mkE(1,i));P=E[0];P.ammo=[];P.rl=0;P.w=RV.eq.primary;kP=0;killStreak=0;matchWins=0;newRound();lab()}
   function mkMini(){const cs=Math.max(1,Math.floor(84/Math.max(MW,MH)));mapImg=document.createElement('canvas');mapImg.width=MW*cs;mapImg.height=MH*cs;mapImg.cs=cs;const c=mapImg.getContext('2d');c.fillStyle='rgba(10,12,32,.55)';c.fillRect(0,0,mapImg.width,mapImg.height);for(let y=0;y<MH;y++)for(let xx=0;xx<MW;xx++){const ch=M[y][xx];if(ch!=='.'){const col=WC[ch]||WC['#'];c.fillStyle='rgb('+col[0]+','+col[1]+','+col[2]+')';c.fillRect(xx*cs,y*cs,cs,cs)}}}
-  function newRound(){E=E.filter(e=>e.special!=='rolala'&&e.special!=='boss');P.rolalaUsed=false;curMap=MAPS[mapSel>=0?mapSel:Math.floor(Math.random()*MAPS.length)];M=mapOf(curMap);MW=M[0].length;MH=M.length;mkMini();const sw=Math.random()<.5;roundN++;feed=[];
+  function newRound(){E=E.filter(e=>e.special!=='rolala'&&e.special!=='boss');P.rolalaUsed=false;curMap=MAPS[ruleMode===6?5:(mapSel>=0?mapSel:Math.floor(Math.random()*MAPS.length))];M=mapOf(curMap);MW=M[0].length;MH=M.length;mkMini();const sw=Math.random()<.5;roundN++;feed=[];
     E.forEach(e=>{const top=(e.team===0)===sw,xs=mode===1?2.5:2.5+e.idx*((MW-5)/(mode-1));e.x=top?MW-.5-xs:xs;e.y=top?1.5:MH-1.5;e.a=top?Math.PI/2:-Math.PI/2;e.hp=100;e.z=0;e.vz=0;e.g=true;e.dc=0;e.dash=0;e.pit=0;e.cd=0;e.seen=0;e.wp=null;e.burst=0;e.tg=null;e.react=DIF[dif].react;e.spd=DIF[dif].spd;if(e!==P)e.w=BW[Math.floor(Math.random()*BW.length)];
       if(ruleMode===1)e.w=2;else if(ruleMode===2)e.w=24;else if(ruleMode===3)e.w=[11,20,22,21,23][Math.floor(Math.random()*5)];
       if(ruleMode===4)e.spd*=1.3;});
@@ -1087,7 +1088,7 @@ MG.rivals=(box,ui)=>{
     P.rl=0;P.cd=0;
     bossRound=roundN%3===0;bossRewarded=false;supply=null;supplyClock=22+Math.random()*15;
     if(bossRound){const boss=mkE(1,99);boss.special='boss';boss.hp=320;boss.maxHp=320;boss.w=22;boss.spd=Math.max(1.35,DIF[dif].spd*.72);boss.react=Math.max(.18,DIF[dif].react*.75);boss.x=sw?2.5:MW-3.5;boss.y=sw?MH-2.5:2.5;boss.a=sw?-Math.PI/2:Math.PI/2;E.push(boss);say('警報！鋼鐵巨獸入侵！',2.2)}
-    P.ammo=WPN.map(w=>w.mag);P.rl=0;P.cd=0;P.hp=RV.character==='tank'?130:100;P.kits=RV.character==='medic'?2:1;P.grenades=2;utilityCount=0;skillBoost=false;skillCd=0;fire=false;state='cd';tmr=roundN===1?8:6;fightT=curMap.t*(ruleMode===4?.65:1);hilite();showPrep(true);say((['經典團隊','狙擊對決','近戰亂鬥','重火力戰','閃電突襲','無限彈藥'][ruleMode])+'｜第 '+roundN+' 回合',1.2)}
+    P.ammo=WPN.map(w=>w.mag);P.rl=0;P.cd=0;P.hp=RV.character==='tank'?130:100;P.kits=RV.character==='medic'?2:1;P.grenades=2;utilityCount=0;skillBoost=false;skillCd=0;fire=false;state='cd';tmr=roundN===1?8:6;fightT=curMap.t*(ruleMode===4?.65:1);hilite();showPrep(true);say((['經典團隊','狙擊對決','近戰亂鬥','重火力戰','閃電突襲','無限彈藥','超大地圖混戰 8v8'][ruleMode])+'｜第 '+roundN+' 回合',1.2)}
   function say(t,sec){msg=t;msgT=sec}
   function dda(px,py,rx,ry,zb,sl){zb=zb||0;sl=sl||0;let mx=px|0,my=py|0;const ddx=Math.abs(1/(rx||1e-9)),ddy=Math.abs(1/(ry||1e-9));let sx,sy,sdx,sdy;
     if(rx<0){sx=-1;sdx=(px-mx)*ddx}else{sx=1;sdx=(mx+1-px)*ddx}if(ry<0){sy=-1;sdy=(py-my)*ddy}else{sy=1;sdy=(my+1-py)*ddy}
@@ -1188,7 +1189,7 @@ MG.rivals=(box,ui)=>{
       if(state==='fight'&&fire)shoot()}
     if(state==='fight'){E.forEach(e=>{if(e!==P&&e.hp>0)ai(e,dt)});fightT-=dt;
       if(fightT<=0){const a=alive(0).reduce((s_,e)=>s_+e.hp,0),b=alive(1).reduce((s_,e)=>s_+e.hp,0);endRound(a>=b)}}
-    const tz=zoomOn&&WPN[P.w].zoom&&P.hp>0?.5:1;fov+=((1.15*tz*(P.dash>0?1.12:1))-fov)*Math.min(1,dt*12)}
+    const tz=zoomOn&&WPN[P.w].zoom&&P.hp>0?.36:1;fov+=((1.15*tz*(P.dash>0?1.12:1))-fov)*Math.min(1,dt*12)}
   function toMenu(){run=false;cancelAnimationFrame(raf);showPrep(false);bar.style.display='none';if(cv.parentNode)cv.parentNode.removeChild(cv);menu.style.display='flex';page='main';renderMenu();if(document.exitPointerLock)document.exitPointerLock()}
   function matchEnd(){run=false;cancelAnimationFrame(raf);showPrep(false);const win=sc>=5;let nb=false;if(win){streak++;nb=mrec('rivals',streak)}else streak=0;AD.st.rivals=streak;adSave();
     sfx(win?'clear':'over');lab();if(document.exitPointerLock)document.exitPointerLock();
@@ -1217,7 +1218,7 @@ MG.rivals=(box,ui)=>{
       if(w.melee){x.fillStyle='#ddd';x.fillRect(20,-70+kick*20,10,60);x.fillStyle='#555';x.fillRect(16,-14,18,16)}
       else if(!(zoomOn&&w.zoom)){x.fillStyle='#2b2f45';x.fillRect(0,-46,26,46);x.fillStyle=w.col||'#7cff6b';x.fillRect(-6,-52,38,14);x.fillStyle='#111';x.fillRect(26,-50,w.bl||34,7)}
       x.restore();if(flash>0){x.fillStyle='rgba(255,230,120,.85)';x.beginPath();x.arc(W*.62+60,H-52,14,0,6.28);x.fill()}
-      if(zoomOn&&w.zoom){x.fillStyle='#000';x.beginPath();x.rect(0,0,W,H);x.arc(W/2,H/2,H*.46,0,6.28,true);x.fill('evenodd');x.strokeStyle='#000';x.lineWidth=1;x.beginPath();x.moveTo(W/2,H/2-H*.46);x.lineTo(W/2,H/2+H*.46);x.moveTo(W/2-H*.46,H/2);x.lineTo(W/2+H*.46,H/2);x.stroke()}
+      if(zoomOn&&w.zoom){const cx=W/2,cy=H/2,rad=H*.46;x.fillStyle='rgba(0,0,0,.98)';x.beginPath();x.rect(0,0,W,H);x.arc(cx,cy,rad,0,6.28,true);x.fill('evenodd');x.save();x.beginPath();x.arc(cx,cy,rad,0,6.28);x.clip();const vg=x.createRadialGradient(cx,cy,rad*.35,cx,cy,rad);vg.addColorStop(0,'rgba(10,18,28,0)');vg.addColorStop(1,'rgba(4,8,14,.58)');x.fillStyle=vg;x.fillRect(cx-rad,cy-rad,rad*2,rad*2);x.strokeStyle='rgba(245,248,255,.88)';x.lineWidth=1.35;x.beginPath();x.moveTo(cx,cy-rad);x.lineTo(cx,cy+rad);x.moveTo(cx-rad,cy);x.lineTo(cx+rad,cy);x.stroke();x.lineWidth=2;x.strokeStyle='#ff4545';x.beginPath();x.arc(cx,cy,2.2,0,6.28);x.stroke();x.fillStyle='#ff4545';x.fillRect(cx-1,cy-1,2,2);x.strokeStyle='rgba(255,255,255,.82)';x.lineWidth=1;for(let j=1;j<=5;j++){const d=j*13;x.beginPath();x.moveTo(cx-5,cy-d);x.lineTo(cx+5,cy-d);x.moveTo(cx-5,cy+d);x.lineTo(cx+5,cy+d);x.moveTo(cx-d,cy-5);x.lineTo(cx-d,cy+5);x.moveTo(cx+d,cy-5);x.lineTo(cx+d,cy+5);x.stroke()}x.restore();x.strokeStyle='#111';x.lineWidth=5;x.beginPath();x.arc(cx,cy,rad+1,0,6.28);x.stroke();x.strokeStyle='#dce7ee';x.lineWidth=1.2;x.beginPath();x.arc(cx,cy,rad-1,0,6.28);x.stroke()}
       else if(!w.melee){x.strokeStyle=hitm>0?'#ff4f4f':'#fff';x.lineWidth=2;x.beginPath();x.moveTo(W/2-9,H/2);x.lineTo(W/2-3,H/2);x.moveTo(W/2+3,H/2);x.lineTo(W/2+9,H/2);x.moveTo(W/2,H/2-9);x.lineTo(W/2,H/2-3);x.moveTo(W/2,H/2+3);x.lineTo(W/2,H/2+9);x.stroke()}}
     if(hurt>0){x.fillStyle='rgba(255,40,40,'+hurt*.6+')';x.fillRect(0,0,W,H)}
     if(mapImg){const cs=mapImg.cs,ox=W-mapImg.width-6,oy=6,al=alive(0);x.drawImage(mapImg,ox,oy);if(supply){x.fillStyle='#ffd43b';x.beginPath();x.arc(ox+supply.x*cs,oy+supply.y*cs,4,0,6.28);x.fill();x.strokeStyle='#fff2a6';x.lineWidth=1;x.stroke()}
@@ -1227,14 +1228,14 @@ MG.rivals=(box,ui)=>{
     if(mine){x.fillText('你',10,H-26);bar2(10,H-20,110,P.hp,'#38e0c8');bar2(10,H-11,110,100*(1-Math.max(0,P.dc)/1.5),P.dc<=0?'#ffc83d':'#6b6f8f');x.fillText(P.dc<=0?'Q 衝刺就緒':'衝刺冷卻中',124,H-5);x.textAlign='right';x.fillText(w.n+(w.mag?'  '+(P.rl>0?'換彈中…':P.ammo[P.w]+' / '+w.mag):'')+'　'+CHARS.find(c=>c.id===RV.character).n+' HP '+Math.ceil(P.hp)+'　道具 '+(RV.eq.utility==='medkit'?P.kits:P.grenades),W-10,H-10)}
     else{x.textAlign='center';x.fillStyle='#ffc83d';x.font='700 15px sans-serif';x.fillText(alive(0).length?'你已被擊倒，觀戰隊友視角':'你的隊伍全滅',W/2,H-14)}
     x.textAlign='left';x.font='700 12px sans-serif';let fy2=34;feed.forEach(f=>{x.fillStyle=f.c;x.fillText(f.s,10,fy2);fy2+=15});
-    x.textAlign='center';x.font='700 18px sans-serif';x.fillStyle='#8fd0ff';x.fillText('● '.repeat(alive(0).length)+'○ '.repeat(mode-alive(0).length),W/2-90,20);x.fillStyle='#ff9a9a';x.fillText('● '.repeat(alive(1).length)+'○ '.repeat(mode-alive(1).length),W/2+90,20);
+    x.textAlign='center';x.font='700 18px sans-serif';x.fillStyle='#8fd0ff';x.fillText('● '.repeat(alive(0).length)+'○ '.repeat(Math.max(0,mode-alive(0).length)),W/2-90,20);x.fillStyle='#ff9a9a';x.fillText('● '.repeat(alive(1).length)+'○ '.repeat(Math.max(0,mode-alive(1).length)),W/2+90,20);
     x.fillStyle='#fff';x.font='700 18px sans-serif';x.fillText(sc+' : '+bs,W/2,20);x.font='11px sans-serif';x.fillText(Math.max(0,Math.ceil(fightT))+' 秒',W/2,34);const boss=E.find(e=>e.special==='boss'&&e.hp>0);if(boss){x.font='700 12px sans-serif';x.fillStyle='#ffb13b';x.fillText('鋼鐵巨獸 HP '+Math.ceil(boss.hp)+' / 320',W/2,50)}if(supply){x.font='700 11px sans-serif';x.fillStyle='#ffd43b';x.fillText('空投剩餘 '+Math.ceil(supply.t)+' 秒',W/2, boss?64:50)}else if(state==='fight'){x.font='11px sans-serif';x.fillStyle='#ffd43b';x.fillText('下次空投 '+Math.max(0,Math.ceil(supplyClock))+' 秒',W/2,boss?64:50)}
     x.textAlign='right';x.font='700 13px sans-serif';x.fillStyle='#ffc83d';x.fillText('◎ '+RV.coins,W-10,20);
     if(state==='cd'){x.font='700 64px sans-serif';x.fillStyle='rgba(255,255,255,.9)';x.fillText(Math.ceil(tmr),W/2,H/2+20);x.font='13px sans-serif';x.fillStyle='#ffc83d';x.fillText('備戰中：可在畫面下方更換武器',W/2,H/2+44)}
     if(msgT>0){x.font='700 22px sans-serif';x.fillStyle='#ffc83d';x.fillText(msg,W/2,H*.3)}
     if(!document.pointerLockElement&&!('ontouchstart' in window)&&state!=='end'){x.font='13px sans-serif';x.fillStyle='rgba(255,255,255,.85)';x.fillText('點一下畫面鎖定滑鼠後開始瞄準（Esc 解除）',W/2,H-40)}}
   const kd=e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=1;if(k==='r')reload();if(k===' ')jumpReq=true;if(k==='q')dashReq=true;if(k==='g')useUtility();if(k==='h'&&RV.eq.utility==='medkit')useUtility();if(k==='1')pick(RV.eq.primary);if(k==='2')pick(RV.eq.secondary);if(k==='3')pick(RV.eq.melee);if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault()},ku=e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=0};
-  const mm=e=>{if(document.pointerLockElement===cv&&P&&P.hp>0){P.a+=e.movementX*.0026;P.pit=Math.max(-120,Math.min(120,P.pit-e.movementY*.8))}};
+  const mm=e=>{if(document.pointerLockElement===cv&&P&&P.hp>0){const sens=(zoomOn&&WPN[P.w].zoom) ? .00095 : .0026;P.a+=e.movementX*sens;P.pit=Math.max(-120,Math.min(120,P.pit-e.movementY*((zoomOn&&WPN[P.w].zoom) ? .34 : .8)))}};
   addEventListener('keydown',kd);addEventListener('keyup',ku);addEventListener('mousemove',mm);
   cv.oncontextmenu=e=>e.preventDefault();
   cv.addEventListener('pointerdown',e=>{
