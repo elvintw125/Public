@@ -1018,7 +1018,7 @@ MG.rivals=(box,ui)=>{
     BW=[0,1,2,3,5,6,7,8,9,10,11,12,13,14,16,17,18,19,20,21,22,23,24,25,26,27];
   let RV=AD.rv;if(!Array.isArray(RV.own)||!Array.isArray(RV.lo))RV=AD.rv={coins:400,own:[3,4],lo:[3,4]};
   RV.own=RV.own.filter(i=>WPN[i]);[3,4,27].forEach(i=>{if(!RV.own.includes(i))RV.own.push(i)});RV.lo=RV.lo.filter(i=>RV.own.includes(i)).slice(0,3);if(!RV.lo.length)RV.lo=[3];RV.coins=RV.coins||0;
-  RV.eq=RV.eq||{primary:27,secondary:3,melee:4,utility:'medkit'};RV.chars=Array.isArray(RV.chars)?RV.chars:['rookie'];if(!RV.chars.includes('rookie'))RV.chars.push('rookie');RV.character=RV.chars.includes(RV.character)?RV.character:'rookie';if(!RV.own.includes(RV.eq.primary)||WPN[RV.eq.primary].melee)RV.eq.primary=RV.own.find(i=>!WPN[i].melee)??3;if(!RV.own.includes(RV.eq.secondary)||WPN[RV.eq.secondary].melee)RV.eq.secondary=RV.eq.primary;if(!RV.own.includes(RV.eq.melee)||!WPN[RV.eq.melee].melee)RV.eq.melee=RV.own.find(i=>WPN[i].melee)??4;RV.rolalaUnlocked=!!RV.rolalaUnlocked;if(!['medkit','grenade','rolala'].includes(RV.eq.utility)|| (RV.eq.utility==='rolala'&&!RV.rolalaUnlocked))RV.eq.utility='medkit';
+  RV.eq=RV.eq||{primary:27,secondary:3,melee:4,utility:'medkit'};RV.chars=Array.isArray(RV.chars)?RV.chars:['rookie'];if(!RV.chars.includes('rookie'))RV.chars.push('rookie');RV.character=RV.chars.includes(RV.character)?RV.character:'rookie';if(!RV.own.includes(RV.eq.primary)||WPN[RV.eq.primary].melee)RV.eq.primary=RV.own.find(i=>!WPN[i].melee)??3;if(!RV.own.includes(RV.eq.secondary)||WPN[RV.eq.secondary].melee)RV.eq.secondary=RV.eq.primary;if(!RV.own.includes(RV.eq.melee)||!WPN[RV.eq.melee].melee)RV.eq.melee=RV.own.find(i=>WPN[i].melee)??4;RV.rolalaUnlocked=!!RV.rolalaUnlocked;RV.autoFire=!!RV.autoFire;if(!['medkit','grenade','rolala'].includes(RV.eq.utility)|| (RV.eq.utility==='rolala'&&!RV.rolalaUnlocked))RV.eq.utility='medkit';
   const saveRV=()=>adSave();
   const utilityName=()=>RV.eq.utility==='medkit'?'醫療包':RV.eq.utility==='grenade'?'手榴彈':'羅拉拉';
   const CHARS=[{id:'rookie',n:'突擊新兵',cost:0,desc:'標準能力'},{id:'scout',n:'疾風偵察兵',cost:700,desc:'移動速度 +20%'},{id:'medic',n:'戰地醫護兵',cost:900,desc:'每回合多 1 個醫療包'},{id:'tank',n:'重裝守衛',cost:1100,desc:'生命值上限 130'}];
@@ -1039,6 +1039,7 @@ MG.rivals=(box,ui)=>{
       menu.appendChild(tx('四格裝備：主武器 '+WPN[RV.eq.primary].n+'｜副武器 '+WPN[RV.eq.secondary].n+'｜近戰 '+WPN[RV.eq.melee].n+'｜道具 '+utilityName(),'font-size:13px;color:#9aa5c9;text-align:center'));
       menu.appendChild(tx('戰鬥按 1／2／3 切換武器，G 投出道具；解鎖羅拉拉後可召喚綠色隊友協助作戰。','font-size:12px;color:#9aa5c9;text-align:center')); 
       const r=document.createElement('div');r.style.cssText='display:flex;gap:8px';r.appendChild(mkb('配置武器','padding:10px 16px;font-size:15px;background:#2a2e55',()=>setPage('lo')));r.appendChild(mkb('武器商店','padding:10px 16px;font-size:15px;background:#2a2e55',()=>setPage('shop')));menu.appendChild(r);
+      menu.appendChild(mkb('自動射擊：'+(RV.autoFire?'開啟':'關閉')+'（瞄準敵人時自動開火）','padding:10px 16px;font-size:14px;background:'+(RV.autoFire?'#237b55':'#2a2e55'),()=>{RV.autoFire=!RV.autoFire;saveRV();renderMenu()}));
       row('選擇地圖',MAPS.map(m=>m.n).concat(['隨機']),()=>mapSel<0?MAPS.length:mapSel,i=>{mapSel=i===MAPS.length?-1:i;renderMenu()});
       menu.appendChild(tx(mapSel<0?'每回合隨機換地圖':'大小 '+MAPS[mapSel].sz+'　每回合 '+MAPS[mapSel].t+' 秒（小地圖適合 1v1，大地圖適合 3v3、4v4）','font-size:13px;color:#9aa5c9;text-align:center'));
       row('選擇模式',['1 對 1','2 對 2','3 對 3','4 對 4'],()=>mode-1,i=>{mode=i+1});
@@ -1107,6 +1108,18 @@ MG.rivals=(box,ui)=>{
   function alive(t){return E.filter(e=>e.team===t&&e.hp>0)}
   function hurtE(t,d,by){if(t.hp<=0)return;t.hp-=d;if(t.hp<=0){feed.unshift({t:3.5,s:nm(by)+' 擊倒了 '+nm(t),c:by.team===0?'#8fd0ff':'#ff9a9a'});if(by===P)kP++;checkEnd()}}
   function checkEnd(){if(state!=='fight')return;const a=alive(0).length,b=alive(1).length;if(!b)endRound(true);else if(!a)endRound(false)}
+  function aimedAtEnemy(){
+    if(!P||P.hp<=0||state!=='fight')return false;
+    const w=WPN[P.w],dx=Math.cos(P.a),dy=Math.sin(P.a),sl=P.pit/H,eye=P.z+.5;
+    let wall=dda(P.x,P.y,dx,dy,P.z+.45,sl).d;
+    if(sl<-.01)wall=Math.min(wall,eye/(-sl));
+    return alive(1).some(o=>{
+      const ox=o.x-P.x,oy=o.y-P.y,along=ox*dx+oy*dy,side=Math.abs(-ox*dy+oy*dx);
+      if(along<=0||along>=wall||along>w.rng+3||side>.25)return false;
+      const rayZ=eye+sl*along;
+      return rayZ>o.z-.08&&rayZ<o.z+.9;
+    });
+  }
   function shoot(){const w=WPN[P.w];if(P.hp<=0||P.cd>0||P.rl>0||state!=='fight')return;const boosted=skillBoost;skillBoost=false;
     if(w.mag){if(P.ammo[P.w]<=0){reload();return}P.ammo[P.w]--}
     P.cd=w.r;kick=1;flash=.06;snd(SN[P.w]);
@@ -1122,8 +1135,9 @@ MG.rivals=(box,ui)=>{
         const al=dx*c+dy*sn,pr=Math.abs(-dx*sn+dy*c),zb=ez+sl*al;if(al>0&&al<wd&&al<=w.rng+3&&pr<.26&&al<ba&&zb>o.z-.08&&zb<o.z+.9){best=o;ba=al;bp=pr;bz=zb-o.z}});
       if(best){let d=w.d*(boosted?1.6:1)*(w.pel>1?Math.max(.35,1-ba/(w.rng+3)):1);if(!w.melee&&w.pel===1&&bp<.15&&bz>.62){d*=1.5;head=true}hurtE(best,d,P);anyHit=true}}
     if(anyHit){hitm=.15;snd('hit');if(head)say('爆頭！',.6)}}
+  const BOT_DAMAGE_SCALE=.5; // 人機傷害降低 50%
   function botShoot(e,tg,ang,dist){const w=WPN[e.w],er=DIF[dif].err;let tot=0;
-    for(let p=0;p<w.pel;p++){const sa=ang+gs()*2*(er+(w.pel>1?.05:0)),pr=dist*Math.abs(Math.sin(sa-ang));const lim=w.splash?w.splash*.85:.24;if(pr<lim){let d=w.d*.75*(w.splash?Math.max(.25,1-pr/w.splash*.8):(w.pel>1?Math.max(.3,1-dist/(w.rng+3)):1));if(w.pel>1&&dist>w.rng+3)d=0;tot+=d}}
+    for(let p=0;p<w.pel;p++){const sa=ang+gs()*2*(er+(w.pel>1?.05:0)),pr=dist*Math.abs(Math.sin(sa-ang));const lim=w.splash?w.splash*.85:.24;if(pr<lim){let d=w.d*.75*BOT_DAMAGE_SCALE*(w.splash?Math.max(.25,1-pr/w.splash*.8):(w.pel>1?Math.max(.3,1-dist/(w.rng+3)):1));if(w.pel>1&&dist>w.rng+3)d=0;tot+=d}}
     e.cd=w.r*1.2*(w.auto?1:1.15);if(w.auto){if(++e.burst>=7){e.burst=0;e.cd+=.55}}
     if(AU.s&&dist<9&&Math.random()<.5)noise(.04,.03,2000);
     if(tot>0){if(tg===P){hurt=.5;snd('hurt')}hurtE(tg,tot,e)}}
@@ -1158,6 +1172,7 @@ MG.rivals=(box,ui)=>{
       if(jumpReq){jumpReq=false;if(jumpE(P))beep(500,.05,'square',.02)}
       if(dashReq){dashReq=false;if(P.dc<=0&&state==='fight'){const l=Math.hypot(vx,vy);P.dvx=l>.05?vx:dx;P.dvy=l>.05?vy:dy;P.dash=.2;P.dc=1.5;if(AU.s)noise(.12,.06,3000)}}
       if(P.dash>0)mv(P,P.dvx,P.dvy,sp*3.4*dt);else mv(P,vx,vy,sp*dt);phys(P,dt);
+      if(state==='fight'&&RV.autoFire&&aimedAtEnemy())fire=true;else if(state==='fight'&&RV.autoFire)fire=false;
       if(state==='fight'&&fire)shoot()}
     if(state==='fight'){E.forEach(e=>{if(e!==P&&e.hp>0)ai(e,dt)});fightT-=dt;
       if(fightT<=0){const a=alive(0).reduce((s_,e)=>s_+e.hp,0),b=alive(1).reduce((s_,e)=>s_+e.hp,0);endRound(a>=b)}}
@@ -1202,6 +1217,7 @@ MG.rivals=(box,ui)=>{
     x.textAlign='left';x.font='700 12px sans-serif';let fy2=34;feed.forEach(f=>{x.fillStyle=f.c;x.fillText(f.s,10,fy2);fy2+=15});
     x.textAlign='center';x.font='700 18px sans-serif';x.fillStyle='#8fd0ff';x.fillText('● '.repeat(alive(0).length)+'○ '.repeat(mode-alive(0).length),W/2-90,20);x.fillStyle='#ff9a9a';x.fillText('● '.repeat(alive(1).length)+'○ '.repeat(mode-alive(1).length),W/2+90,20);
     x.fillStyle='#fff';x.font='700 18px sans-serif';x.fillText(sc+' : '+bs,W/2,20);x.font='11px sans-serif';x.fillText(Math.max(0,Math.ceil(fightT))+' 秒',W/2,34);
+    x.textAlign='right';x.font='700 13px sans-serif';x.fillStyle='#ffc83d';x.fillText('◎ '+RV.coins,W-10,20);
     if(state==='cd'){x.font='700 64px sans-serif';x.fillStyle='rgba(255,255,255,.9)';x.fillText(Math.ceil(tmr),W/2,H/2+20);x.font='13px sans-serif';x.fillStyle='#ffc83d';x.fillText('備戰中：可在畫面下方更換武器',W/2,H/2+44)}
     if(msgT>0){x.font='700 22px sans-serif';x.fillStyle='#ffc83d';x.fillText(msg,W/2,H*.3)}
     if(!document.pointerLockElement&&!('ontouchstart' in window)&&state!=='end'){x.font='13px sans-serif';x.fillStyle='rgba(255,255,255,.85)';x.fillText('點一下畫面鎖定滑鼠後開始瞄準（Esc 解除）',W/2,H-40)}}
