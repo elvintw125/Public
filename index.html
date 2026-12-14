@@ -1015,20 +1015,19 @@ MG.rivals=(box,ui)=>{
    {n:'長廊戰場',sz:'40×20 長',t:80,g:[40,20,5,.13]},
    {n:'超大型戰場',sz:'64×64 超大',t:120,g:[64,64,29,.085]}];
   function mapOf(mp){if(!mp._decorated){let g=mp.g?genMap(mp.g[0],mp.g[1],mp.g[2],mp.g[3]):mp.m.map(r=>r.split(''));const seed=(mp.g?mp.g[2]:mp.n.length*173)+MW*19+MH*7,r=rng(seed);const put=(xx,yy,ch)=>{if(yy>1&&yy<g.length-2&&xx>1&&xx<g[0].length-2&&g[yy][xx]==='.')g[yy][xx]=ch};
-      // 立體地形：跳台、凹坑、地下室、階梯山坡與可進入的房屋
+      // 立體地形：跳台、地下室、階梯山坡與可進入的房屋（已移除地面坑洞）
       const spots=[];for(let y=3;y<g.length-3;y++)for(let xx=3;xx<g[0].length-3;xx++)if(g[y][xx]==='.')spots.push([xx,y]);
       const pick=()=>spots.splice(Math.floor(r()*spots.length),1)[0];
       for(let k=0;k<Math.max(2,Math.floor(g.length*g[0].length/150));k++){const a=pick();if(a)put(a[0],a[1],'j')}
-      for(let k=0;k<Math.max(1,Math.floor(g.length*g[0].length/420));k++){const a=pick();if(a)for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++)put(a[0]+xx,a[1]+yy,'p')}
       if(g.length>14){const a=pick();if(a){for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++)if(xx===0||yy===0||xx===3||yy===3)g[a[1]+yy][a[0]+xx]='h';else g[a[1]+yy][a[0]+xx]='u';g[a[1]+3][a[0]+1]='.'}}
       if(g.length>14){const a=pick();if(a){for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++)put(a[0]+xx,a[1]+yy,(xx+yy<2?'m':xx+yy<4?'n':'o'))}}
       // 每張地圖至少安排一處可辨識的屋舍
       const h=pick();if(h){for(let yy=0;yy<4;yy++)for(let xx=0;xx<4;xx++){if(xx===0||yy===0||xx===3||yy===3)put(h[0]+xx,h[1]+yy,'h')}g[h[1]+3][h[0]+1]='.'}
-      mp.m=g.map(row=>row.join(''));mp._decorated=true}return mp.m}
-  const WC={'#':[120,140,210],A:[255,120,150],B:[255,205,90],C:[90,220,190],a:[150,205,150],b:[110,170,235],c:[235,185,110],j:[50,245,205],p:[45,48,68],u:[80,92,140],m:[105,150,90],n:[125,170,95],o:[155,185,110],h:[185,125,75]};
-  const HT={'#':1.4,A:1.4,B:1.4,C:1.4,a:.3,b:.5,c:.75,j:.02,p:-.72,u:-.48,m:.25,n:.5,o:.75,h:1.4},STEP=.3,JV=3.4,GR=10.5;
+      g.forEach(row=>{for(let xx=0;xx<row.length;xx++)if(row[xx]==='p')row[xx]='.'});mp.m=g.map(row=>row.join(''));mp._decorated=true}return mp.m}
+  const WC={'#':[120,140,210],A:[255,120,150],B:[255,205,90],C:[90,220,190],a:[150,205,150],b:[110,170,235],c:[235,185,110],j:[50,245,205],u:[80,92,140],m:[105,150,90],n:[125,170,95],o:[155,185,110],h:[185,125,75]};
+  const HT={'#':1.4,A:1.4,B:1.4,C:1.4,a:.3,b:.5,c:.75,j:.02,u:-.48,m:.25,n:.5,o:.75,h:1.4},STEP=.3,JV=3.4,GR=10.5;
   function hOf(ch){return ch==='.'?0:(HT[ch]===undefined?1.4:HT[ch])}
-  function blk(ch){return ch==='.'||ch==='j'||ch==='p'||ch==='u'?0:(HT[ch]===undefined?99:HT[ch])}
+  function blk(ch){return ch==='.'||ch==='j'||ch==='u'?0:(HT[ch]===undefined?99:HT[ch])}
   function hAt(px,py){const r=M[py|0];if(!r)return 9;const c=r[px|0];return c===undefined?9:hOf(c)}
   function maxH(px,py,r){return Math.max(hAt(px-r,py-r),hAt(px+r,py-r),hAt(px-r,py+r),hAt(px+r,py+r))}
   const WPN=[
@@ -1160,7 +1159,7 @@ MG.rivals=(box,ui)=>{
   function hilite(){Object.keys(wb).forEach(i=>{const b=wb[i],on=P&&P.w===+(i.split('_')[0]);b.style.background=on?'#38e0c8':'#2a2e55';b.style.color=on?'#0b0d20':'#fff'})}
   renderMenu();
   function lab(){ui.s(['經典','狙擊','近戰','重火力','閃電','無限彈藥','超大地圖混戰'][ruleMode]+'　'+mode+'v'+mode+'　藍隊 '+sc+' : '+bs+' 紅隊　連勝 '+streak+(bossRound?'　Boss 回合':'') )}
-  function begin(){menu.style.display='none';buildBar();bar.style.display='flex';box.insertBefore(cv,bar);startMatch();run=true;last=performance.now();raf=requestAnimationFrame(frame)}
+  function begin(){menu.style.display='none';buildBar();bar.style.display='flex';box.insertBefore(cv,bar);startMatch();run=true;last=performance.now();try{render()}catch(err){showRenderError(err)}raf=requestAnimationFrame(frame)}
   function nm(e){return e.special==='rolala'?'羅拉拉':e.special==='boss'?'鋼鐵巨獸':e.team===0?(e.idx===0?'你':'隊友'+e.idx):'敵'+(e.idx+1)}
   function mkE(team,idx){return{team,idx,x:0,y:0,a:0,hp:100,w:0,cd:0,seen:0,vis:false,st:0,dir:1,tw:0,wp:null,burst:0,tg:null,spd:2,react:.4,vx:0,vy:0,z:0,vz:0,g:true,blk:false,bh:0,dc:0,dash:0,dvx:0,dvy:0,pit:0}}
   function startMatch(){sc=bs=0;roundN=0;E=[];for(let i=0;i<mode;i++)E.push(mkE(0,i));for(let i=0;i<mode;i++)E.push(mkE(1,i));P=E[0];P.ammo=[];P.rl=0;P.w=RV.eq.primary;kP=0;killStreak=0;matchWins=0;newRound();lab()}
@@ -1286,8 +1285,9 @@ MG.rivals=(box,ui)=>{
   function matchEnd(){run=false;cancelAnimationFrame(raf);showPrep(false);const win=sc>=5;let nb=false;if(win){streak++;nb=mrec('rivals',streak)}else streak=0;AD.st.rivals=streak;adSave();
     sfx(win?'clear':'over');lab();if(document.exitPointerLock)document.exitPointerLock();
     let challenge=0,challengeText=[];if(kP>=8){challenge+=75;challengeText.push('擊倒 8 人 +75')}if(kP>=15){challenge+=150;challengeText.push('擊倒 15 人 +150')}if(sc>=3){challenge+=100;challengeText.push('贏得 3 回合 +100')}const rew=(win?120:40)+kP*6+(mode-1)*20+challenge;RV.coins+=rew;saveRV();
-    ui.over((win?'藍隊獲勝！':'紅隊獲勝')+'　'+sc+' : '+bs+(win?'　連勝 '+streak:'')+(nb&&win?'（新紀錄）':'')+'　獲得競技幣 ◎'+rew+'（擊倒 '+kP+'）'+(challengeText.length?'　挑戰：'+challengeText.join('、'):'')+'　基礎與挑戰獎勵 '+challenge, ()=>{startMatch();run=true;last=performance.now();raf=requestAnimationFrame(frame)},{t:'更換武器／前往商店',fn:toMenu})}
-  function frame(ts){if(!run)return;const dt=Math.min(.05,(ts-last)/1000);last=ts;update(dt);if(run){render();raf=requestAnimationFrame(frame)}}
+    ui.over((win?'藍隊獲勝！':'紅隊獲勝')+'　'+sc+' : '+bs+(win?'　連勝 '+streak:'')+(nb&&win?'（新紀錄）':'')+'　獲得競技幣 ◎'+rew+'（擊倒 '+kP+'）'+(challengeText.length?'　挑戰：'+challengeText.join('、'):'')+'　基礎與挑戰獎勵 '+challenge, ()=>{startMatch();run=true;last=performance.now();try{render()}catch(err){showRenderError(err)}raf=requestAnimationFrame(frame)},{t:'更換武器／前往商店',fn:toMenu})}
+  function showRenderError(err){try{run=false;x.setTransform(1,0,0,1,0,0);x.fillStyle='#0b0d20';x.fillRect(0,0,W,H);x.fillStyle='#ffcf5a';x.textAlign='center';x.font='bold 22px sans-serif';x.fillText('戰場載入遇到問題',W/2,H/2-18);x.fillStyle='#e8edff';x.font='14px sans-serif';x.fillText('請返回主頁重新開始；錯誤已被攔截，不會只留下黑畫面。',W/2,H/2+16);console.error('Battle render/update error:',err)}catch(_){}} 
+  function frame(ts){if(!run)return;try{const dt=Math.min(.05,(ts-last)/1000);last=ts;update(dt);if(run){render();raf=requestAnimationFrame(frame)}}catch(err){showRenderError(err)}}
   function bar2(px,py,w,v,col){x.fillStyle='rgba(0,0,0,.5)';x.fillRect(px,py,w,7);x.fillStyle=col;x.fillRect(px,py,w*Math.max(0,v)/100,7)}
   function render(){const V=P.hp>0?P:(alive(0)[0]||P),dirx=Math.cos(V.a),diry=Math.sin(V.a),pl=Math.tan(fov/2),plx=-diry*pl,ply=dirx*pl,eye=V.z+.5,hz=H/2+(V===P?P.pit:0);
     let g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,'#6fb7ff');g.addColorStop(1,'#cfe9ff');x.fillStyle=g;x.fillRect(0,0,W,hz);
@@ -1336,7 +1336,7 @@ MG.rivals=(box,ui)=>{
     x.textAlign='left';x.font='700 12px sans-serif';let fy2=34;feed.forEach(f=>{x.fillStyle=f.c;x.fillText(f.s,10,fy2);fy2+=15});
     x.textAlign='center';x.font='700 18px sans-serif';x.fillStyle='#8fd0ff';x.fillText('● '.repeat(alive(0).length)+'○ '.repeat(Math.max(0,mode-alive(0).length)),W/2-90,20);x.fillStyle='#ff9a9a';x.fillText('● '.repeat(alive(1).length)+'○ '.repeat(Math.max(0,mode-alive(1).length)),W/2+90,20);
     x.fillStyle='#fff';x.font='700 18px sans-serif';x.fillText(sc+' : '+bs,W/2,20);x.font='11px sans-serif';x.fillText(Math.max(0,Math.ceil(fightT))+' 秒',W/2,34);const boss=E.find(e=>e.special==='boss'&&e.hp>0);if(boss){x.font='700 12px sans-serif';x.fillStyle='#ffb13b';x.fillText('鋼鐵巨獸 HP '+Math.ceil(boss.hp)+' / 320',W/2,50)}if(supply){x.font='700 11px sans-serif';x.fillStyle='#ffd43b';x.fillText('空投剩餘 '+Math.ceil(supply.t)+' 秒',W/2, boss?64:50)}else if(state==='fight'){x.font='11px sans-serif';x.fillStyle='#ffd43b';x.fillText('下次空投 '+Math.max(0,Math.ceil(supplyClock))+' 秒',W/2,boss?64:50)}
-    x.textAlign='right';x.font='700 13px sans-serif';x.fillStyle='#ffc83d';x.fillText('◎ '+RV.coins,W-10,20);x.textAlign='left';x.font='10px sans-serif';x.fillStyle='#d6e6ff';x.fillText('地形：青綠跳台｜深色坑洞／地下室｜綠色山坡｜棕色房屋',8,48);
+    x.textAlign='right';x.font='700 13px sans-serif';x.fillStyle='#ffc83d';x.fillText('◎ '+RV.coins,W-10,20);x.textAlign='left';x.font='10px sans-serif';x.fillStyle='#d6e6ff';x.fillText('地形：青綠跳台｜地下室｜綠色山坡｜棕色房屋',8,48);
     if(state==='cd'){x.font='700 64px sans-serif';x.fillStyle='rgba(255,255,255,.9)';x.fillText(Math.ceil(tmr),W/2,H/2+20);x.font='13px sans-serif';x.fillStyle='#ffc83d';x.fillText('備戰中：可在畫面下方更換武器',W/2,H/2+44)}
     if(msgT>0){x.font='700 22px sans-serif';x.fillStyle='#ffc83d';x.fillText(msg,W/2,H*.3)}
     if(!document.pointerLockElement&&!('ontouchstart' in window)&&state!=='end'){x.font='13px sans-serif';x.fillStyle='rgba(255,255,255,.85)';x.fillText('點一下畫面鎖定滑鼠後開始瞄準（Esc 解除）',W/2,H-40)}}
